@@ -1,0 +1,2 @@
+# Light: parsing handled by Claude skill
+pyyaml>=6.0

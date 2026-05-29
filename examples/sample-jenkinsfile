@@ -1,0 +1,39 @@
+pipeline {
+  agent { label 'linux-large' }
+  environment {
+    AWS_REGION = 'us-east-1'
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Build') {
+      steps {
+        sh 'sbt clean compile'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh 'sbt test'
+      }
+      post {
+        always {
+          junit 'target/test-reports/*.xml'
+        }
+      }
+    }
+    stage('Publish') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+          sh 'sbt publish'
+        }
+      }
+    }
+  }
+  post {
+    failure {
+      slackSend channel: '#ci-alerts', message: "Build failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+    }
+  }
+}
